@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS twitch.dim_games
     genres             Array(String),
     themes             Array(String),
     genre_source       LowCardinality(String),
-    updated_at         DateTime
+    updated_at         DateTime('UTC')
 )
 ENGINE = MergeTree
 ORDER BY game_id;

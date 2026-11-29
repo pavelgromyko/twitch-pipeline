@@ -32,7 +32,7 @@ for page in payload["helix"]:
             games[g["id"]] = {"name": g["name"], "igdb_id": g["igdb_id"]}
 by_id = {str(x["id"]): x for x in payload["igdb"]}
 
-now = datetime.now(timezone.utc).replace(tzinfo=None)
+now = datetime.now(timezone.utc)
 rows = []
 for gid, g in games.items():
     item = by_id.get(g["igdb_id"]) if g["igdb_id"] else None
