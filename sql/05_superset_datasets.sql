@@ -96,3 +96,35 @@ FROM per_game
 CROSS JOIN platform
 WHERE vh_prev >= 50000 AND vh_now > 0
 ORDER BY vs_platform_pct DESC;
+
+-- Dataset: language_hourly (typical day: average audience by hour of day for the top-5 languages, last 48 h)
+WITH
+    (SELECT max(snapshot_ts) FROM twitch.stream_snapshots) AS mx_ts,
+    top_lang AS (
+        SELECT language
+        FROM twitch.stream_snapshots
+        WHERE snapshot_ts > mx_ts - INTERVAL 48 HOUR
+        GROUP BY language
+        ORDER BY sum(viewer_count) DESC
+        LIMIT 5
+    ),
+    hourly AS (
+        SELECT language, hour, round(avg(viewers)) AS avg_viewers
+        FROM (
+            SELECT snapshot_ts, toHour(snapshot_ts) AS hour, language, sum(viewer_count) AS viewers
+            FROM twitch.stream_snapshots
+            WHERE snapshot_ts > mx_ts - INTERVAL 48 HOUR
+              AND language IN (SELECT language FROM top_lang)
+            GROUP BY snapshot_ts, language
+        )
+        GROUP BY language, hour
+    )
+SELECT
+    language,
+    hour AS hour_utc,
+    toDateTime('2026-01-01 00:00:00') + toIntervalHour(hour) AS hour_ts,
+    concat(leftPad(toString(hour), 2, '0'), ':00') AS hour_label,
+    avg_viewers,
+    round(100 * avg_viewers / max(avg_viewers) OVER (PARTITION BY language), 1) AS pct_of_peak
+FROM hourly
+ORDER BY language, hour_utc

@@ -32,11 +32,18 @@ Screenshots taken on 2026-11-27. Metrics are computed among the top-2000 streams
 ### Twitch overview: current snapshot
 ![Twitch overview](docs/images/twitch-overview.jpg)
 
-### Audience structure: languages, concentration, genres
+### Audience structure: languages, concentration, genres, typical day
 ![Audience structure](docs/images/audience-structure.jpg)
 
-### Last 24 hours: important metrick viewer/hours by game, total viewers and top-5 games
+Language shares, top-3 streamer concentration per game, genres (IGDB) and a typical-day profile by
+language: average audience by hour of day (UTC) over the last 48 h, in % of the language's own peak.
+
+### Last 24 hours: trends, viewer-hours, growth
 ![Last 24 hours](docs/images/last-24-hours.jpg)
+
+Sliding 24-hour window ending at the last loaded snapshot (not calendar days): total audience,
+top-5 games over time, viewer-hours by game, and game growth against the whole platform
+(last 24 h vs the previous 24 h, games with 50,000+ viewer-hours only).
 
 ### Dashboard definitions
 Dashboards, charts and datasets are exported to `superset/exports/` (one folder per dashboard),
@@ -89,6 +96,9 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 - Official MinIO images are no longer published, so a pinned community mirror (`dappros/minio`) is used.
 - A snapshot holds ~2000 streams, not always exactly 2000: Twitch sometimes returns a page of 99,
   and a stream that moves between pages while the 20 pages are read can appear twice (removed in Spark) or be missed.
+- Game growth is sensitive to the position of the window and to the day of the week
+  (the platform total is subtracted only partially), so treat percentages as indicative.
+- The typical-day profile uses only 48 hours: weekdays and weekends are not separated yet.
 
 ## Run it
 
