@@ -51,3 +51,48 @@ ORDER BY viewers DESC;
 -- Datasets on views (no SQL): latest_snapshot, last_day (see 03_views.sql)
 -- Custom metric on the "Last 24 hours" dashboard, name viewers_per_snapshot:
 --   SUM(viewer_count) / COUNT(DISTINCT snapshot_ts)
+
+
+-- Dataset: game_growth (viewer-hours of the last 24h vs the previous 24h, compared to the whole platform)
+WITH
+    (SELECT max(snapshot_ts) FROM twitch.stream_snapshots) AS mx_ts,
+    snaps AS (
+        SELECT
+            snapshot_ts,
+            dateDiff('second',
+                lagInFrame(snapshot_ts, 1, snapshot_ts) OVER (
+                    ORDER BY snapshot_ts
+                    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+                ),
+                snapshot_ts) AS gap_sec
+        FROM (
+            SELECT DISTINCT snapshot_ts FROM twitch.stream_snapshots
+            WHERE snapshot_ts > mx_ts - INTERVAL 2 DAY
+        )
+    ),
+    per_game AS (
+        SELECT
+            s.game_id AS game_id,
+            argMax(s.game_name, s.snapshot_ts) AS game,
+            round(sumIf(s.viewer_count * g.gap_sec / 3600, s.snapshot_ts <= mx_ts - INTERVAL 1 DAY)) AS vh_prev,
+            round(sumIf(s.viewer_count * g.gap_sec / 3600, s.snapshot_ts > mx_ts - INTERVAL 1 DAY)) AS vh_now
+        FROM twitch.stream_snapshots AS s
+        INNER JOIN snaps AS g ON s.snapshot_ts = g.snapshot_ts
+        WHERE s.snapshot_ts > mx_ts - INTERVAL 2 DAY
+          AND g.gap_sec BETWEEN 1 AND 1800
+          AND s.game_id != 0
+        GROUP BY s.game_id
+    ),
+    platform AS (
+        SELECT sum(vh_prev) AS p_prev, sum(vh_now) AS p_now FROM per_game
+    )
+SELECT
+    game,
+    vh_prev,
+    vh_now,
+    round(100 * (vh_now - vh_prev) / vh_prev, 1) AS growth_pct,
+    round(100 * ((vh_now / vh_prev) / (p_now / p_prev) - 1), 1) AS vs_platform_pct
+FROM per_game
+CROSS JOIN platform
+WHERE vh_prev >= 50000 AND vh_now > 0
+ORDER BY vs_platform_pct DESC;
