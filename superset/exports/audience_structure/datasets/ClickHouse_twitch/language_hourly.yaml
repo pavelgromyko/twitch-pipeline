@@ -1,0 +1,116 @@
+table_name: language_hourly
+main_dttm_col: hour_ts
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: null
+schema: twitch
+sql: "WITH\r\n    (SELECT max(snapshot_ts) FROM twitch.stream_snapshots) AS mx_ts,\r\
+  \n    top_lang AS (\r\n        SELECT language\r\n        FROM twitch.stream_snapshots\r\
+  \n        WHERE snapshot_ts > mx_ts - INTERVAL 48 HOUR\r\n        GROUP BY language\r\
+  \n        ORDER BY sum(viewer_count) DESC\r\n        LIMIT 5\r\n    ),\r\n    hourly\
+  \ AS (\r\n        SELECT language, hour, round(avg(viewers)) AS avg_viewers\r\n\
+  \        FROM (\r\n            SELECT snapshot_ts, toHour(snapshot_ts) AS hour,\
+  \ language, sum(viewer_count) AS viewers\r\n            FROM twitch.stream_snapshots\r\
+  \n            WHERE snapshot_ts > mx_ts - INTERVAL 48 HOUR\r\n              AND\
+  \ language IN (SELECT language FROM top_lang)\r\n            GROUP BY snapshot_ts,\
+  \ language\r\n        )\r\n        GROUP BY language, hour\r\n    )\r\nSELECT\r\n\
+  \    language,\r\n    hour AS hour_utc,\r\n    toDateTime('2026-01-01 00:00:00')\
+  \ + toIntervalHour(hour) AS hour_ts,\r\n    concat(leftPad(toString(hour), 2, '0'),\
+  \ ':00') AS hour_label,\r\n    avg_viewers,\r\n    round(100 * avg_viewers / max(avg_viewers)\
+  \ OVER (PARTITION BY language), 1) AS pct_of_peak\r\nFROM hourly\r\nORDER BY language,\
+  \ hour_utc"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 28d5e43a-dc15-4429-b9d9-dae1c507fa6c
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: language
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LowCardinality(String)
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: pct_of_peak
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: Float64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: avg_viewers
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: Float64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: hour_utc
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: UInt8
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: hour_ts
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DateTime
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: hour_label
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: String
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: 787097ea-9dff-40d9-afe4-abf2a3778082
