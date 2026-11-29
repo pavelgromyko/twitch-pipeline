@@ -22,17 +22,33 @@ MAX_PAGES = 20    # 10 страниц * 100 = топ-1000 стримов
 
 
 def get_token() -> str:
-    resp = requests.post(
-        "https://id.twitch.tv/oauth2/token",
-        data={
-            "client_id": CLIENT_ID,
-            "client_secret": CLIENT_SECRET,
-            "grant_type": "client_credentials",
-        },
-        timeout=10,
-    )
-    resp.raise_for_status()
-    return resp.json()["access_token"]
+    """Токен доступа. Повторяем при сетевых сбоях, 429 и 5xx; на 4xx (неверные ключи) падаем сразу."""
+    for attempt in range(3):
+        wait = 2 ** attempt
+        try:
+            resp = requests.post(
+                "https://id.twitch.tv/oauth2/token",
+                data={
+                    "client_id": CLIENT_ID,
+                    "client_secret": CLIENT_SECRET,
+                    "grant_type": "client_credentials",
+                },
+                timeout=10,
+            )
+        except requests.exceptions.RequestException as e:
+            print(f"  token request failed: {e}; retry in {wait} s")
+            time.sleep(wait)
+            continue
+
+        if resp.status_code == 429 or resp.status_code >= 500:
+            print(f"  token request status {resp.status_code}; retry in {wait} s")
+            time.sleep(wait)
+            continue
+
+        resp.raise_for_status()
+        return resp.json()["access_token"]
+
+    raise RuntimeError("Twitch token request failed after 3 attempts")
 
 
 def fetch_page(token: str, cursor: str | None) -> dict:
