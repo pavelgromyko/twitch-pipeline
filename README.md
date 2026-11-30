@@ -105,7 +105,7 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 1. Copy `.env.example` to `.env` and fill in your Twitch app credentials
    (create an app at https://dev.twitch.tv/console, Client Type: Confidential).
 2. Start storage: `docker compose up -d`, then create the bucket `twitch-data` in the MinIO console (http://localhost:9001).
-3. Create ClickHouse objects: run `sql/01_create_table.sql`, `sql/03_views.sql`, `sql/04_dim_games.sql`
+3. Create ClickHouse objects: run `sql/01_create_table.sql`, `sql/03_views.sql`, `sql/04_dim_games.sql`, `sql/06_data_quality_log.sql`
    (for example `Get-Content sql\01_create_table.sql | docker exec -i clickhouse clickhouse-client --user default --password <password> --multiquery`).
 4. Airflow: `docker build -f docker/Dockerfile.airflow -t twitch-airflow:local .`, then
    `docker compose --profile airflow up airflow-init` and `docker compose --profile airflow up -d`.
