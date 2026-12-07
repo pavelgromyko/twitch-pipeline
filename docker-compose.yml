@@ -78,9 +78,10 @@ services:
     container_name: superset
     profiles: ["bi"]
     ports:
-      - "8088:8088"
+      - "127.0.0.1:8088:8088"
     environment:
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
+      SUPERSET_COOKIE_SECURE: ${SUPERSET_COOKIE_SECURE:-false}
     volumes:
       - superset_home:/app/superset_home
       - ./docker/superset_config.py:/app/pythonpath/superset_config.py:ro
@@ -178,6 +179,20 @@ services:
       <<: *airflow-common-depends-on
       airflow-init:
         condition: service_completed_successfully
+  
+  caddy:
+    image: caddy:2.11.9
+    container_name: caddy
+    profiles: ["public"]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
 
 volumes:
   minio_data:
@@ -185,3 +200,5 @@ volumes:
   spark_ivy:
   superset_home:
   airflow_pg:
+  caddy_data:
+  caddy_config:
