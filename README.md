@@ -2,7 +2,7 @@
 
 End-to-end data engineering project: collect live-stream snapshots from the Twitch API,
 process them with Spark, store them in ClickHouse and explore them in Superset.
-Everything runs locally in Docker and is orchestrated by Airflow.
+Everything runs in Docker on a single VPS(server) and is orchestrated by Airflow (Initially I run everything locally in Docker and is orchestrated by Airflow).
 
 ## Architecture
 
@@ -24,6 +24,12 @@ flowchart LR
 | `raw` | Untouched API responses, one JSON per snapshot (`raw/streams/dt=.../hour=.../`) |
 | `staging` | Flattened, typed Parquet, partitioned by day (`rank`, dedup, "no category" label) |
 | ClickHouse | `stream_snapshots` (fact table), `dim_games` (genres from IGDB), views `latest_snapshot` and `last_day` |
+
+## Live demo
+
+You can view the dashboards and charts by following the link https://77.216.170.107/dashboard/list/ .
+
+Read-only demo account: `login` / `password` - `viewer` / `12345678`. The role only allows viewing the four dashboards (no SQL Lab, no editing). The password is public on purpose. The server is a small VPS, so availability is not guaranteed, and the address changes if the server is rebuilt. The HTTPS certificate is issued for the IP address by Let's Encrypt and renewed automatically by Caddy.
 
 ## Dashboards
 
@@ -91,7 +97,7 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 - Metrics describe the **top 2000 streams**, not the whole platform.
 - Genres come from IGDB only where Twitch provides `igdb_id`: about 70% of viewers. The rest is `Unknown`
   (for example Just Chatting). A game with several genres is counted under its most common one in the catalog.
-- Data is collected only while the machine and Docker are running, so gaps are possible.
+- Data has been collected on a VPS since 2026-12-04. Earlier data (from 2026-11-22) was collected on a laptop and has gaps.
 - Local learning setup: default passwords in `docker-compose.yml` (Airflow, Postgres) must not be used anywhere else.
 - Official MinIO images are no longer published, so a pinned community mirror (`dappros/minio`) is used.
 - A snapshot holds ~2000 streams, not always exactly 2000: Twitch sometimes returns a page of 99,
@@ -103,7 +109,7 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 ## Run it
 
 1. Copy `.env.example` to `.env` and fill in your Twitch app credentials
-   (create an app at https://dev.twitch.tv/console, Client Type: Confidential).
+   (create an app at https://dev.twitch.tv/console, Client Type: Confidential). On a server also set SITE_ADDRESS and SUPERSET_COOKIE_SECURE (see Deployment)»
 2. Start storage: `docker compose up -d`, then create the bucket `twitch-data` in the MinIO console (http://localhost:9001).
 3. Create ClickHouse objects: run `sql/01_create_table.sql`, `sql/03_views.sql`, `sql/04_dim_games.sql`, `sql/06_data_quality_log.sql`
    (for example `Get-Content sql\01_create_table.sql | docker exec -i clickhouse clickhouse-client --user default --password <password> --multiquery`).
@@ -113,3 +119,15 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 5. Superset (optional): `docker compose --profile bi build superset`, initialize it
    (`db upgrade`, `fab create-admin`, `init`), start with `docker compose --profile bi up -d superset`, UI: http://localhost:8088.
    Connect ClickHouse (host `clickhouse`, port 8123, database `twitch`).
+
+## Deployment on a server
+
+- Only ports 22, 80 and 443 are open in the VPS firewall. ClickHouse, MinIO and Airflow are reachable only
+  through an SSH tunnel (for example, local port 18080 to server port 8080 for Airflow).
+- Caddy is the reverse proxy and gets a Let's Encrypt certificate for the server address:
+  set `SITE_ADDRESS` and `SUPERSET_COOKIE_SECURE=true` in `.env`, then run
+  `docker compose --profile public up -d caddy`. Superset itself listens only on `127.0.0.1:8088`.
+- Superset reads ClickHouse with a separate read-only user (`GRANT SELECT ON twitch.*`).
+- The public `viewer` user has a custom role with permissions to view dashboards only.
+- Existing history can be copied between MinIO instances: `raw` is the source of truth, `staging` and
+  ClickHouse are rebuilt from it with `write_staging.py` and `load_staging.py`.
