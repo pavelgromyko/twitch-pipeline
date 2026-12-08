@@ -29,6 +29,7 @@ services:
   minio:
     image: dappros/minio:RELEASE.2025-09-07T16-13-09Z
     container_name: minio
+    restart: unless-stopped
     command: server /data --console-address ":9001"
     ports:
       - "9000:9000"
@@ -42,6 +43,7 @@ services:
   clickhouse:
     image: clickhouse/clickhouse-server:26.10.4.207
     container_name: clickhouse
+    restart: unless-stopped
     ports:
       - "8123:8123"
       - "9002:9000"
@@ -76,6 +78,7 @@ services:
       dockerfile: docker/Dockerfile.superset
     image: twitch-superset:local
     container_name: superset
+    restart: unless-stopped
     profiles: ["bi"]
     ports:
       - "127.0.0.1:8088:8088"
@@ -103,6 +106,7 @@ services:
 
   airflow-postgres:
     image: postgres:16
+    restart: unless-stopped
     profiles: ["airflow"]
     environment:
       POSTGRES_USER: airflow
@@ -136,6 +140,7 @@ services:
   airflow-apiserver:
     <<: *airflow-common
     profiles: ["airflow"]
+    restart: unless-stopped
     command: api-server
     ports:
       - "8080:8080"
@@ -153,6 +158,7 @@ services:
   airflow-scheduler:
     <<: *airflow-common
     profiles: ["airflow"]
+    restart: unless-stopped
     command: scheduler
     healthcheck:
       test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
@@ -168,6 +174,7 @@ services:
   airflow-dag-processor:
     <<: *airflow-common
     profiles: ["airflow"]
+    restart: unless-stopped
     command: dag-processor
     healthcheck:
       test: ["CMD-SHELL", 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
@@ -183,6 +190,7 @@ services:
   caddy:
     image: caddy:2.11.9
     container_name: caddy
+    restart: unless-stopped
     profiles: ["public"]
     ports:
       - "80:80"

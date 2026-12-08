@@ -131,3 +131,5 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 - The public `viewer` user has a custom role with permissions to view dashboards only.
 - Existing history can be copied between MinIO instances: `raw` is the source of truth, `staging` and
   ClickHouse are rebuilt from it with `write_staging.py` and `load_staging.py`.
+- Long-running services have `restart: unless-stopped`, so Docker brings them back after a server reboot
+  or a crash.
