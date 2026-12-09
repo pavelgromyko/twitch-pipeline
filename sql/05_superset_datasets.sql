@@ -128,3 +128,49 @@ SELECT
     round(100 * avg_viewers / max(avg_viewers) OVER (PARTITION BY language), 1) AS pct_of_peak
 FROM hourly
 ORDER BY language, hour_utc
+
+-- Dataset: game_viewer_hours (viewer-hours of the last 24 h by game; only intervals from 1 s to 30 min count)
+WITH snaps AS (
+    SELECT
+        snapshot_ts,
+        dateDiff('second',
+            lagInFrame(snapshot_ts, 1, snapshot_ts) OVER (
+                ORDER BY snapshot_ts
+                ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+            ),
+            snapshot_ts) AS gap_sec
+    FROM (SELECT DISTINCT snapshot_ts FROM twitch.last_day)
+)
+SELECT
+    s.game_id AS game_id,
+    argMax(s.game_name, s.snapshot_ts) AS game,
+    round(sum(s.viewer_count * g.gap_sec / 3600)) AS viewer_hours
+FROM twitch.last_day AS s
+INNER JOIN snaps AS g ON s.snapshot_ts = g.snapshot_ts
+WHERE g.gap_sec BETWEEN 1 AND 1800
+  AND s.game_id != 0
+GROUP BY s.game_id
+ORDER BY viewer_hours DESC;
+
+-- Dataset: streamer_viewer_hours (same logic per streamer, Just Chatting only, game_id 509658)
+WITH snaps AS (
+    SELECT
+        snapshot_ts,
+        dateDiff('second',
+            lagInFrame(snapshot_ts, 1, snapshot_ts) OVER (
+                ORDER BY snapshot_ts
+                ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+            ),
+            snapshot_ts) AS gap_sec
+    FROM (SELECT DISTINCT snapshot_ts FROM twitch.last_day)
+)
+SELECT
+    argMax(s.user_login, s.snapshot_ts) AS user_login,
+    argMax(s.language, s.snapshot_ts) AS language,
+    round(sum(s.viewer_count * g.gap_sec / 3600)) AS viewer_hours
+FROM twitch.last_day AS s
+INNER JOIN snaps AS g ON s.snapshot_ts = g.snapshot_ts
+WHERE g.gap_sec BETWEEN 1 AND 1800
+  AND s.game_id = 509658
+GROUP BY s.user_id
+ORDER BY viewer_hours DESC;
