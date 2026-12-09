@@ -51,6 +51,10 @@ Sliding 24-hour window ending at the last loaded snapshot (not calendar days): t
 top-5 games over time, viewer-hours by game, and game growth against the whole platform
 (last 24 h vs the previous 24 h, games with 50,000+ viewer-hours only).
 
+### Analytics for the Just Chatting category
+Viewer-hours of the last 24 hours (sliding window) for streamers of the Just Chatting category and
+the same viewer-hours by stream language. Only streams that were in the top 2000 are counted.
+
 ### Dashboard definitions
 Dashboards, charts and datasets are exported to `superset/exports/` (one folder per dashboard),
 so they live in Git, not only inside the Superset container volume.
@@ -105,6 +109,7 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 - Game growth is sensitive to the position of the window and to the day of the week
   (the platform total is subtracted only partially), so treat percentages as indicative.
 - The typical-day profile uses only 48 hours: weekdays and weekends are not separated yet.
+- A stream is visible only while it is in the top 2000, so the first minutes of a stream and small
 
 ## Run it
 
