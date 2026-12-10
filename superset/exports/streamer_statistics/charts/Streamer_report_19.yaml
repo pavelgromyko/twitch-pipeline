@@ -1,0 +1,51 @@
+slice_name: Streamer report
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 12__table
+  viz_type: table
+  slice_id: 19
+  query_mode: raw
+  groupby: []
+  temporal_columns_lookup:
+    first_seen: true
+  metrics: []
+  all_columns:
+  - user_login
+  - first_seen
+  - streams
+  - avg_duration_min
+  - avg_viewers
+  percent_metrics: []
+  adhoc_filters:
+  - clause: WHERE
+    comparator: No filter
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: first_seen
+  order_by_cols:
+  - '["avg_viewers", false]'
+  server_pagination: true
+  row_limit: 1000
+  server_page_length: 100
+  table_timestamp_format: smart_date
+  include_search: true
+  allow_render_html: true
+  show_cell_bars: true
+  color_pn: true
+  comparison_color_scheme: Green
+  conditional_formatting: []
+  extra_form_data: {}
+  dashboards:
+  - 6
+query_context: '{"datasource":{"id":12,"type":"table"},"force":false,"queries":[{"filters":[{"col":"first_seen","op":"TEMPORAL_RANGE","val":"No
+  filter"}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["user_login","first_seen","streams","avg_duration_min","avg_viewers"],"orderby":[["avg_viewers",false]],"annotation_layers":[],"row_limit":100,"row_offset":0,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]},{"filters":[{"col":"first_seen","op":"TEMPORAL_RANGE","val":"No
+  filter"}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["user_login","first_seen","streams","avg_duration_min","avg_viewers"],"orderby":[["avg_viewers",false]],"annotation_layers":[],"row_limit":0,"row_offset":0,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[],"is_rowcount":true}],"form_data":{"datasource":"12__table","viz_type":"table","slice_id":19,"query_mode":"raw","groupby":[],"temporal_columns_lookup":{"first_seen":true},"metrics":[],"all_columns":["user_login","first_seen","streams","avg_duration_min","avg_viewers"],"percent_metrics":[],"adhoc_filters":[{"clause":"WHERE","comparator":"No
+  filter","expressionType":"SIMPLE","operator":"TEMPORAL_RANGE","subject":"first_seen"}],"order_by_cols":["[\"avg_viewers\",
+  false]"],"server_pagination":true,"row_limit":1000,"server_page_length":100,"table_timestamp_format":"smart_date","include_search":true,"allow_render_html":true,"show_cell_bars":true,"color_pn":true,"comparison_color_scheme":"Green","conditional_formatting":[],"extra_form_data":{},"dashboards":[6],"force":false,"result_format":"json","result_type":"full","include_time":false},"result_format":"json","result_type":"full"}'
+cache_timeout: null
+uuid: 32974f52-be78-44d8-be8a-fbc79e8f04ee
+version: 1.0.0
+dataset_uuid: d6ee3243-e624-4539-a9e6-b54c284cb17c

@@ -1,0 +1,111 @@
+table_name: streamer_report
+main_dttm_col: first_seen
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: null
+schema: twitch
+sql: "with streams as (\r\n\tselect \r\n\t\tuser_id,\r\n\t\targMax(user_login, snapshot_ts)\
+  \ as user_login,\r\n\t\tstream_id, \r\n\t\tstarted_at,\r\n\t\tmin(snapshot_ts) as\
+  \ first_snapshot,\r\n\t\tmax(snapshot_ts) as last_snapshot,\r\n\t\tcount(snapshot_ts)\
+  \ as snapshots,\r\n\t\tavg(viewer_count) as avg_viewers,\r\n\t\tdateDiff('minute',\
+  \ started_at, max(snapshot_ts)) + 5 as duration_min\r\n\tfrom twitch.stream_snapshots\r\
+  \n\twhere snapshot_ts < toStartOfDay(now('UTC')) - INTERVAL 1 day\r\n\tgroup by\
+  \ stream_id, user_id, started_at\r\n\t) \r\nselect \t\r\n\tuser_id,\r\n\targMax(user_login,\
+  \ last_snapshot) as user_login, \r\n\ttoDate(min(first_snapshot)) as first_seen,\r\
+  \n\tcount(stream_id) as streams, \r\n\tround(avg(duration_min)) as avg_duration_min,\
+  \ \r\n\tround(avg(avg_viewers)) as avg_viewers\r\nfrom streams\r\ngroup by user_id"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: d6ee3243-e624-4539-a9e6-b54c284cb17c
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: avg_duration_min
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: Float64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: avg_viewers
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: Float64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: user_id
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: streams
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: UInt64
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: first_seen
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: Date
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: user_login
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: String
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: 787097ea-9dff-40d9-afe4-abf2a3778082

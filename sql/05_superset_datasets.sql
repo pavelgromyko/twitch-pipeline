@@ -174,3 +174,30 @@ WHERE g.gap_sec BETWEEN 1 AND 1800
   AND s.game_id = 509658
 GROUP BY s.user_id
 ORDER BY viewer_hours DESC;
+
+-- Dataset: streamer_report (one row per streamer, all complete days up to the start of yesterday, UTC)
+-- avg_viewers is the average of per-stream averages; duration is from started_at to the last snapshot ~ 5 min.
+WITH streams AS (
+    SELECT
+        user_id,
+        argMax(user_login, snapshot_ts) AS user_login,
+        stream_id,
+        started_at,
+        min(snapshot_ts) AS first_snapshot,
+        max(snapshot_ts) AS last_snapshot,
+        count(snapshot_ts) AS snapshots,
+        avg(viewer_count) AS avg_viewers,
+        dateDiff('minute', started_at, max(snapshot_ts)) + 5 AS duration_min
+    FROM twitch.stream_snapshots
+    WHERE snapshot_ts < toStartOfDay(now('UTC')) - INTERVAL 1 DAY
+    GROUP BY stream_id, user_id, started_at
+)
+SELECT
+    user_id,
+    argMax(user_login, last_snapshot) AS user_login,
+    toDate(min(first_snapshot)) AS first_seen,
+    count(stream_id) AS streams,
+    round(avg(duration_min)) AS avg_duration_min,
+    round(avg(avg_viewers)) AS avg_viewers
+FROM streams
+GROUP BY user_id;
