@@ -55,6 +55,12 @@ top-5 games over time, viewer-hours by game, and game growth against the whole p
 Viewer-hours of the last 24 hours (sliding window) for streamers of the Just Chatting category and
 the same viewer-hours by stream language. Only streams that were in the top 2000 are counted.
 
+### Streamer statistics
+One row per streamer over all complete days (up to the start of yesterday, UTC): first date seen in the
+data, number of streams, average stream duration and average audience (average of per-stream averages).
+Server-side pagination and search by login are enabled. SQL: `streamer_report` in
+[`sql/05_superset_datasets.sql`](sql/05_superset_datasets.sql).
+
 ### Dashboard definitions
 Dashboards, charts and datasets are exported to `superset/exports/` (one folder per dashboard),
 so they live in Git, not only inside the Superset container volume.
@@ -109,7 +115,13 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 - Game growth is sensitive to the position of the window and to the day of the week
   (the platform total is subtracted only partially), so treat percentages as indicative.
 - The typical-day profile uses only 48 hours: weekdays and weekends are not separated yet.
-- A stream is visible only while it is in the top 2000, so the first minutes of a stream and small
+- A stream is visible only while it is in the top 2000, so the first minutes of a stream and small.
+- Per-streamer statistics describe only the time a stream was inside the top 2000, and the duration is
+  counted from `started_at` to the last snapshot plus ~5 minutes. A streamer with 1-2 streams has an
+  average that is not representative.
+- Some channels have a very large number of streams of about two hours each (probably automatic
+  restarts of 24/7 broadcasts), so "number of streams" counts `stream_id` values, not separate shows.
+- "First seen" is the first snapshot in this dataset, which starts on 2026-11-22. Earlier appearances are unknown.
 
 ## Run it
 
