@@ -201,3 +201,22 @@ SELECT
     round(avg(avg_viewers)) AS avg_viewers
 FROM streams
 GROUP BY user_id;
+
+-- One row per streamer (by user_id), games counted by game_id; rows with name '(no category)' are skipped)
+with games_to_user as (
+	select 
+		max(snapshot_ts) as last_snapshot, 
+		user_id, 
+		argMax(user_login, snapshot_ts) as last_user_login,
+		argMax(game_name, snapshot_ts) as games
+	from twitch.stream_snapshots
+	where game_name != '(no category)'
+	group by user_id, game_id 
+	)
+select
+	argMax(last_user_login, last_snapshot) as user_login,
+	count(games) as games_count, 
+	arrayStringConcat(arraySort(groupUniqArray(games)), ', ')  as streamer_games
+from games_to_user
+group by user_id
+order by games_count DESC
