@@ -220,3 +220,19 @@ select
 from games_to_user
 group by user_id
 order by games_count DESC
+
+-- Dataset: streamer_followers_daily
+WITH logins AS (
+    SELECT
+        user_id,
+        argMax(user_login, snapshot_ts) AS user_login
+    FROM twitch.stream_snapshots
+    GROUP BY user_id
+)
+SELECT
+    f.tracking_date AS tracking_date,
+    f.user_id       AS user_id,
+    l.user_login    AS user_login,
+    f.followers     AS followers
+FROM twitch.streamer_followers AS f
+INNER JOIN logins AS l ON f.user_id = l.user_id

@@ -1,0 +1,141 @@
+dashboard_title: Streamer followers
+description: null
+css: ''
+slug: null
+certified_by: ''
+certification_details: ''
+published: true
+uuid: c0e19a17-c68f-40be-a0ee-8c6517bb9825
+position:
+  CHART-explore-21-1:
+    children: []
+    id: CHART-explore-21-1
+    meta:
+      chartId: 21
+      height: 73
+      sliceName: Followers by day
+      uuid: 0d057020-28e2-471a-afce-8e9c0eb9bd9b
+      width: 4
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-H8dvevEdVT5f1O9RgmXdb
+    type: CHART
+  DASHBOARD_VERSION_KEY: v2
+  GRID_ID:
+    children:
+    - ROW-H8dvevEdVT5f1O9RgmXdb
+    id: GRID_ID
+    parents:
+    - ROOT_ID
+    type: GRID
+  HEADER_ID:
+    id: HEADER_ID
+    meta:
+      text: Streamer followers
+    type: HEADER
+  MARKDOWN-oHHohLkOfRHakrACIFt4O:
+    children: []
+    id: MARKDOWN-oHHohLkOfRHakrACIFt4O
+    meta:
+      code: "* \u043B\u043E\u0433\u0438\u043D \u0431\u0435\u0440\u0451\u0442\u0441\
+        \u044F \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0439 \u0438\u0437\
+        \ stream_snapshots, \u0441\u0442\u0440\u0438\u043C\u0435\u0440 \u0441\u043E\
+        \ \u0441\u043C\u0435\u043D\u043E\u0439 \u043B\u043E\u0433\u0438\u043D\u0430\
+        \ \u0438\u0449\u0435\u0442\u0441\u044F \u043F\u043E \u043D\u043E\u0432\u043E\
+        \u043C\u0443;\r\n* \u043A\u043E\u043B\u0438\u0447\u0435\u0441\u0442\u0432\u043E\
+        \ \u043F\u043E\u0434\u043F\u0438\u0441\u0447\u0438\u043A\u043E\u0432 \u0444\
+        \u0438\u043A\u0441\u0438\u0440\u0443\u0435\u0442\u0441\u044F \u043E\u0434\u0438\
+        \u043D \u0440\u0430\u0437 \u0432 \u0441\u0443\u0442\u043A\u0438 \u043E\u043A\
+        \u043E\u043B\u043E 00:30-01:45 UTC;\r\n* \u0434\u043B\u044F \u043F\u043E\u0438\
+        \u0441\u043A\u0430 \u043A\u043E\u043D\u043A\u0440\u0435\u0442\u043D\u043E\u0433\
+        \u043E \u043A\u0430\u043D\u0430\u043B\u0430 \u0438\u0441\u043F\u043E\u043B\
+        \u044C\u0437\u0443\u0439\u0442\u0435 \u0444\u0438\u043B\u044C\u0442\u0440\
+        \ \u043F\u043E user_login \u0432 \u043B\u0435\u0432\u043E\u0439 \u0447\u0430\
+        \u0441\u0442\u0438 \u044D\u043A\u0440\u0430\u043D\u0430"
+      height: 26
+      width: 8
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-H8dvevEdVT5f1O9RgmXdb
+    type: MARKDOWN
+  ROOT_ID:
+    children:
+    - GRID_ID
+    id: ROOT_ID
+    type: ROOT
+  ROW-H8dvevEdVT5f1O9RgmXdb:
+    children:
+    - CHART-explore-21-1
+    - MARKDOWN-oHHohLkOfRHakrACIFt4O
+    id: ROW-H8dvevEdVT5f1O9RgmXdb
+    meta:
+      '0': ROOT_ID
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+metadata:
+  chart_configuration:
+    '21':
+      id: 21
+      crossFilters:
+        scope: global
+        chartsInScope: []
+  global_chart_configuration:
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    chartsInScope:
+    - 21
+  shared_label_colors:
+    MAX(followers): '#1FA8C9'
+  timed_refresh_immune_slices: []
+  expanded_slices: {}
+  refresh_frequency: 0
+  color_scheme: ''
+  label_colors: {}
+  color_scheme_domain: []
+  cross_filters_enabled: true
+  native_filter_configuration:
+  - id: NATIVE_FILTER-ltggvbpmZ4rdkLiCcDZ3S
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: false
+      multiSelect: false
+      searchAllOptions: true
+      inverseSelection: false
+    name: Channel login
+    filterType: filter_select
+    targets:
+    - column:
+        name: user_login
+      datasetUuid: 756be489-79b9-485c-9e8c-e8e0ed813fce
+    defaultDataMask:
+      extraFormData:
+        filters:
+        - col: user_login
+          op: IN
+          val:
+          - robbaz
+      filterState:
+        validateMessage: false
+        validateStatus: false
+        label: robbaz
+        value:
+        - robbaz
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+    description: ''
+    chartsInScope:
+    - 21
+    tabsInScope: []
+  default_filters: '{}'
+version: 1.0.0
