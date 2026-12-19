@@ -48,7 +48,7 @@ LEFT JOIN main_genre AS m ON s.game_id = m.game_id
 GROUP BY genre_name
 ORDER BY viewers DESC;
 
--- Datasets on views (no SQL): latest_snapshot, last_day (see 03_views.sql)
+-- Datasets on views (no SQL): latest_snapshot, last_day (see 05_views.sql)
 -- Custom metric on the "Last 24 hours" dashboard, name viewers_per_snapshot:
 --   SUM(viewer_count) / COUNT(DISTINCT snapshot_ts)
 

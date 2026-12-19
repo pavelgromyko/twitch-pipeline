@@ -14,7 +14,7 @@ if "--last-days" in sys.argv:
     last_days = int(sys.argv[sys.argv.index("--last-days") + 1])
 
 spark = (
-    SparkSession.builder.appName("write_staging")
+    SparkSession.builder.appName("write_streams_staging")
     .config("spark.hadoop.fs.s3a.endpoint", os.environ.get("MINIO_ENDPOINT", "http://minio:9000"))
     .config("spark.hadoop.fs.s3a.access.key", os.environ["MINIO_ROOT_USER"])
     .config("spark.hadoop.fs.s3a.secret.key", os.environ["MINIO_ROOT_PASSWORD"])

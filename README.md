@@ -61,20 +61,20 @@ the same viewer-hours by stream language. Only streams that were in the top 2000
 One row per streamer over all complete days (up to the start of yesterday, UTC): first date seen in the
 data, number of streams, average stream duration and average audience (average of per-stream averages).
 Server-side pagination and search by login are enabled. SQL: `streamer_report` in
-[`sql/05_superset_datasets.sql`](sql/05_superset_datasets.sql).
+[`sql/superset_datasets.sql`](sql/superset_datasets.sql).
 
 ### Streamer followers
-Followers of one channel by day. Pick a channel in the `Channel login` filter (the streamer's latest login; a streamer who changed login is found under the new one). SQL: `streamer_followers_daily` in [`sql/05_superset_datasets.sql`](sql/05_superset_datasets.sql). A value is taken during the daily collection (about 00:30-01:45 UTC), not at midnight. The count can go down, and the Y axis is truncated, so small changes look large. History starts on 2026-12-18.
+Followers of one channel by day. Pick a channel in the `Channel login` filter (the streamer's latest login; a streamer who changed login is found under the new one). SQL: `streamer_followers_daily` in [`sql/superset_datasets.sql`](sql/superset_datasets.sql). A value is taken during the daily collection (about 00:30-01:45 UTC), not at midnight. The count can go down, and the Y axis is truncated, so small changes look large. History starts on 2026-12-18.
 
 ### Dashboard definitions
 Dashboards, charts and datasets are exported to `superset/exports/` (one folder per dashboard),
 so they live in Git, not only inside the Superset container volume.
-SQL of the virtual datasets is also in `sql/05_superset_datasets.sql`.
+SQL of the virtual datasets is also in `sql/superset_datasets.sql`.
 `pipeline_health` shows the results of the hourly data quality checks (`twitch.data_quality_log`).
 
 To restore the dashboards:
 
-1. Make sure ClickHouse has the tables and views (`sql/01_create_table.sql`, `03_views.sql`, `04_dim_games.sql`, `07_streamer_followers.sql`)
+1. Make sure ClickHouse has the tables and views (`sql/01_stream_snapshots.sql`, `sql/02_dim_games.sql`, `sql/03_data_quality_log.sql`, `sql/04_streamer_followers.sql`, `sql/05_views.sql`)
    and data (run the Airflow DAGs).
 2. Build the zip files: `.\scripts\pack_superset_exports.ps1` (creates `superset/dist/*.zip`).
 3. In Superset: Dashboards, Import, upload the zips one by one (`twitch_overview` first)
@@ -142,8 +142,8 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 1. Copy `.env.example` to `.env` and fill in your Twitch app credentials
    (create an app at https://dev.twitch.tv/console, Client Type: Confidential). On a server also set SITE_ADDRESS and SUPERSET_COOKIE_SECURE (see Deployment)
 2. Start storage: `docker compose up -d`, then create the bucket `twitch-data` in the MinIO console (http://localhost:9001).
-3. Create ClickHouse objects: run `sql/01_create_table.sql`, `sql/03_views.sql`, `sql/04_dim_games.sql`, `sql/06_data_quality_log.sql`, `sql/07_streamer_followers.sql`
-   (for example `Get-Content sql\01_create_table.sql | docker exec -i clickhouse clickhouse-client --user default --password <password> --multiquery`).
+3. Create ClickHouse objects: run `sql/01_stream_snapshots.sql`, `sql/02_dim_games.sql`, `sql/03_data_quality_log.sql`, `sql/04_streamer_followers.sql`, `sql/05_views.sql`
+   (for example `Get-Content sql\01_stream_snapshots.sql | docker exec -i clickhouse clickhouse-client --user default --password <password> --multiquery`).
 4. Airflow: `docker build -f docker/Dockerfile.airflow -t twitch-airflow:local .`, then
    `docker compose --profile airflow up airflow-init` and `docker compose --profile airflow up -d`.
    UI: http://localhost:8080. Enable the DAGs.
@@ -161,7 +161,7 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 - Superset reads ClickHouse with a separate read-only user (`GRANT SELECT ON twitch.*`).
 - The public `viewer` user has a custom role with permissions to view dashboards only.
 - Existing history can be copied between MinIO instances: `raw` is the source of truth, `staging` and
-  ClickHouse are rebuilt from it with `write_staging.py` and `load_staging.py`.
+  ClickHouse are rebuilt from it with `write_streams_staging.py` and `load_streams.py`.
 - Long-running services have `restart: unless-stopped`, so Docker brings them back after a server reboot or a crash.
-- New SQL migrations are applied manually (for example `sql/07_streamer_followers.sql`).
+- New SQL migrations are applied manually (for example `sql/04_streamer_followers.sql`).
 - A newly enabled DAG starts a run immediately, so `followers_daily` begins a full pass right after it is switched on.

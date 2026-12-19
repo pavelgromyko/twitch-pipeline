@@ -24,10 +24,10 @@ with DAG(
 ) as dag:
     spark_staging = BashOperator(
         task_id="spark_raw_to_staging",
-        bash_command=SPARK_ENV + "python /opt/airflow/spark_jobs/write_staging.py --last-days 2",
+        bash_command=SPARK_ENV + "python /opt/airflow/spark_jobs/write_streams_staging.py --last-days 2",
     )
     load_clickhouse = BashOperator(
         task_id="load_staging_to_clickhouse",
-        bash_command="python /opt/airflow/src/load_staging.py --last-days 2",
+        bash_command="python /opt/airflow/src/load_streams.py --last-days 2",
     )
     spark_staging >> load_clickhouse
