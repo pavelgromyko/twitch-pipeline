@@ -53,6 +53,27 @@ CHECKS = [
      "/ sum(viewer_count), 1) FROM twitch.last_day WHERE game_id != 0",
      lambda v: v > 5, lambda v: False,
      "% of viewers in games missing from dim_games"),
+    ("followers_freshness_hours",
+     "SELECT dateDiff('hour', toDateTime(max(tracking_date), 'UTC'), now('UTC')) "
+     "FROM twitch.streamer_followers",
+     lambda v: v > 28, lambda v: v > 52,
+     "hours since the start of the latest tracking_date"),
+    ("followers_missing_pct",
+     "SELECT round(100 - 100 * "
+     "(SELECT count() FROM twitch.streamer_followers "
+     "WHERE tracking_date = (SELECT max(tracking_date) FROM twitch.streamer_followers)) / "
+     "(SELECT uniqExact(user_id) FROM twitch.stream_snapshots "
+     "WHERE snapshot_ts < (SELECT toDateTime(max(tracking_date), 'UTC') "
+     "FROM twitch.streamer_followers)), 1)",
+     lambda v: v > 1, lambda v: v > 10,
+     "% of known streamers without a followers row on the latest day"),
+    ("followers_duplicate_keys",
+     "SELECT count() FROM (SELECT tracking_date, user_id FROM twitch.streamer_followers "
+     "WHERE tracking_date >= toDate(now('UTC')) - 3 "
+     "GROUP BY tracking_date, user_id HAVING count() > 1)",
+     lambda v: False, lambda v: v > 0,
+     "duplicate (tracking_date, user_id) pairs in the last 3 days"),
+     
 ]
 
 # Test mode: QC_FORCE_FAIL=<check name> replaces that value with a huge number

@@ -13,6 +13,8 @@ flowchart LR
     RAW -->|Spark, hourly| STG[(MinIO staging: Parquet)]
     STG -->|Python loader| CH[(ClickHouse)]
     RAW -->|daily loader| CH
+    TW -->|followers, daily| RAW
+    RAW -->|followers: Python loader, no Spark| CH
     CH --> SS[Superset dashboards]
     AF{{Airflow}} -.schedules.- TW
     AF -.schedules.- RAW
@@ -21,9 +23,9 @@ flowchart LR
 
 | Layer | What it holds |
 |---|---|
-| `raw` | Untouched API responses, one JSON per snapshot (`raw/streams/dt=.../hour=.../`) |
+| `raw` | Untouched API responses, one JSON per snapshot (`raw/streams/dt=.../hour=.../`); daily follower counts in parts of 2,000 channels (raw/followers/dt=.../part_NNNNN.json) |
 | `staging` | Flattened, typed Parquet, partitioned by day (`rank`, dedup, "no category" label) |
-| ClickHouse | `stream_snapshots` (fact table), `dim_games` (genres from IGDB), views `latest_snapshot` and `last_day` |
+| ClickHouse | `stream_snapshots` (fact table), `dim_games` (genres from IGDB), views `latest_snapshot` and `last_day`, streamer_followers (one row per streamer and day) |
 
 ## Live demo
 
@@ -61,6 +63,9 @@ data, number of streams, average stream duration and average audience (average o
 Server-side pagination and search by login are enabled. SQL: `streamer_report` in
 [`sql/05_superset_datasets.sql`](sql/05_superset_datasets.sql).
 
+### Streamer followers
+Followers of one channel by day. Pick a channel in the `Channel login` filter (the streamer's latest login; a streamer who changed login is found under the new one). SQL: `streamer_followers_daily` in [`sql/05_superset_datasets.sql`](sql/05_superset_datasets.sql). A value is taken during the daily collection (about 00:30-01:45 UTC), not at midnight. The count can go down, and the Y axis is truncated, so small changes look large. History starts on 2026-12-18.
+
 ### Dashboard definitions
 Dashboards, charts and datasets are exported to `superset/exports/` (one folder per dashboard),
 so they live in Git, not only inside the Superset container volume.
@@ -69,7 +74,7 @@ SQL of the virtual datasets is also in `sql/05_superset_datasets.sql`.
 
 To restore the dashboards:
 
-1. Make sure ClickHouse has the tables and views (`sql/01_create_table.sql`, `03_views.sql`, `04_dim_games.sql`)
+1. Make sure ClickHouse has the tables and views (`sql/01_create_table.sql`, `03_views.sql`, `04_dim_games.sql`, `07_streamer_followers.sql`)
    and data (run the Airflow DAGs).
 2. Build the zip files: `.\scripts\pack_superset_exports.ps1` (creates `superset/dist/*.zip`).
 3. In Superset: Dashboards, Import, upload the zips one by one (`twitch_overview` first)
@@ -92,7 +97,8 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 | `ingest_streams` | every 10 min | Top-2000 streams snapshot into `raw` |
 | `staging_and_load` | hourly at :15 | Spark `raw` to `staging` (last 2 days), then load into ClickHouse |
 | `dim_games` | daily 06:00 UTC | Games and IGDB genres into `raw`, then rebuild `dim_games` |
-| `data_quality` | hourly at :40 | Six checks on ClickHouse (freshness, gaps, duplicates, snapshot size, `dim_games` age and coverage). Results go to `twitch.data_quality_log`; ERROR fails the task, WARN skips it |
+| `data_quality` | hourly at :40 | Nine checks on ClickHouse (freshness, gaps, duplicates, snapshot size, `dim_games` age, coverage, followers freshness, share of streamers missing on the latest day, duplicate keys). Results go to `twitch.data_quality_log`; ERROR fails the task, WARN skips it |
+| `followers_daily` | daily 00:30 UTC | Followers count of every known streamer into `raw` (about 70 min, rate-limited), then load into `streamer_followers` |
 
 ## Design decisions
 
@@ -101,6 +107,9 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 - **All timestamps are UTC.**
 - **`rank` is stored explicitly.** Twitch order is not strictly sorted by viewers, so it cannot be restored from the table.
 - **Hourly job reprocesses 2 days** so snapshots near midnight and missed runs are picked up automatically.
+- **Followers skip Spark.** The records are already flat (`user_id`, `total`), so the loader reads `raw/followers/` directly. `raw` stays the source of truth.
+- **Followers are stored as returned**, including 0. Which zeros are real and which are blocked channels is not analysed.
+- **`tracking_date` is the UTC date of the run**, passed from Airflow (`{{ ds }}`).
 
 ## Limitations
 
@@ -115,24 +124,29 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 - Game growth is sensitive to the position of the window and to the day of the week
   (the platform total is subtracted only partially), so treat percentages as indicative.
 - The typical-day profile uses only 48 hours: weekdays and weekends are not separated yet.
-- A stream is visible only while it is in the top 2000, so the first minutes of a stream and small.
+- A stream is visible only while it is in the top 2000, so the first minutes of a stream can be unvisible.
 - Per-streamer statistics describe only the time a stream was inside the top 2000, and the duration is
   counted from `started_at` to the last snapshot plus ~5 minutes. A streamer with 1-2 streams has an
   average that is not representative.
 - Some channels have a very large number of streams of about two hours each (probably automatic
   restarts of 24/7 broadcasts), so "number of streams" counts `stream_id` values, not separate shows.
 - "First seen" is the first snapshot in this dataset, which starts on 2026-11-22. Earlier appearances are unknown.
+- Followers history starts on 2026-12-18. Twitch returns only the current value, so it cannot be backfilled.
+- Followers are not read at one moment: a pass takes about 70 minutes.
+- The follower count goes both ways: increase and decrease.
+- Reading `total` with an app token is behaviour observed in a test, the Twitch documentation requires a user token for this endpoint. If Twitch closes it, the collection fails with 401.
+- The streamer list comes from ClickHouse, which lags up to one hour behind `raw`: a streamer who appeared in the last hour is added the next day.
 
 ## Run it
 
 1. Copy `.env.example` to `.env` and fill in your Twitch app credentials
-   (create an app at https://dev.twitch.tv/console, Client Type: Confidential). On a server also set SITE_ADDRESS and SUPERSET_COOKIE_SECURE (see Deployment)»
+   (create an app at https://dev.twitch.tv/console, Client Type: Confidential). On a server also set SITE_ADDRESS and SUPERSET_COOKIE_SECURE (see Deployment)
 2. Start storage: `docker compose up -d`, then create the bucket `twitch-data` in the MinIO console (http://localhost:9001).
-3. Create ClickHouse objects: run `sql/01_create_table.sql`, `sql/03_views.sql`, `sql/04_dim_games.sql`, `sql/06_data_quality_log.sql`
+3. Create ClickHouse objects: run `sql/01_create_table.sql`, `sql/03_views.sql`, `sql/04_dim_games.sql`, `sql/06_data_quality_log.sql`, `sql/07_streamer_followers.sql`
    (for example `Get-Content sql\01_create_table.sql | docker exec -i clickhouse clickhouse-client --user default --password <password> --multiquery`).
 4. Airflow: `docker build -f docker/Dockerfile.airflow -t twitch-airflow:local .`, then
    `docker compose --profile airflow up airflow-init` and `docker compose --profile airflow up -d`.
-   UI: http://localhost:8080. Enable the three DAGs.
+   UI: http://localhost:8080. Enable the DAGs.
 5. Superset (optional): `docker compose --profile bi build superset`, initialize it
    (`db upgrade`, `fab create-admin`, `init`), start with `docker compose --profile bi up -d superset`, UI: http://localhost:8088.
    Connect ClickHouse (host `clickhouse`, port 8123, database `twitch`).
@@ -148,5 +162,6 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 - The public `viewer` user has a custom role with permissions to view dashboards only.
 - Existing history can be copied between MinIO instances: `raw` is the source of truth, `staging` and
   ClickHouse are rebuilt from it with `write_staging.py` and `load_staging.py`.
-- Long-running services have `restart: unless-stopped`, so Docker brings them back after a server reboot
-  or a crash.
+- Long-running services have `restart: unless-stopped`, so Docker brings them back after a server reboot or a crash.
+- New SQL migrations are applied manually (for example `sql/07_streamer_followers.sql`).
+- A newly enabled DAG starts a run immediately, so `followers_daily` begins a full pass right after it is switched on.
